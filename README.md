@@ -1,0 +1,2 @@
+# ScanRice
+capstone scanrice 
