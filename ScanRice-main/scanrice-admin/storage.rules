@@ -1,0 +1,44 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Helper function to check if user is admin
+    function isAdmin() {
+      return request.auth != null && 
+             exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Disease images in specific folders for ML training
+    match /diseases/{diseaseType}/{imageId} {
+      allow read: if true; // Anyone can view disease images
+      allow write: if isAdmin(); // Only admins can upload/delete disease images
+    }
+    
+    // Solution images
+    match /solutions/{imageId} {
+      allow read: if true; // Anyone can view solution images
+      allow write: if isAdmin(); // Only admins can upload/delete solution images
+    }
+    
+    // User scan images for ML prediction
+    match /user_scans/{imageId} {
+      allow create: if isAuthenticated(); // Authenticated users can upload scans
+      allow read: if isAdmin(); // Only admins can view user scans
+      allow delete: if isAdmin(); // Only admins can delete scans
+    }
+    
+    // Healthy rice images for ML training
+    match /healthy/{imageId} {
+      allow read: if true; // Anyone can view healthy images
+      allow write: if isAdmin(); // Only admins can upload/delete healthy images
+    }
+    
+    // Default deny - prevent access to any other files
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
